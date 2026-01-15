@@ -38,7 +38,7 @@ def binary_search_truncation_rank(model, sensitivity_dict, calib_loader, args):
     print(
         f"=== {'compress kv_cache' if args.compress_kv_cache else 'compress weight'} target: ppl={args.ppl_target}, ratio_target={ratio_target} ==="
     )
-
+    search_start = time.time()
     sensitivity_list = []
     for layername, v in sensitivity_dict.items():
         for param_ratio, ppl in v.items():
@@ -100,8 +100,8 @@ def binary_search_truncation_rank(model, sensitivity_dict, calib_loader, args):
                 high = mid
             else:
                 low = mid + 1
-
-    print(f"=== Searching done, decomposing layers... ===")
+    search_end = time.time()
+    print(f"=== Searching done, time cost: {search_end-search_start}, decomposing layers... ===")
     layers_min_ratio = {layername: default_param_ratio for layername in sensitivity_dict.keys()}
     for layername, param_ratio, ppl in sorted_sensitive_list[mid:]:
         if layers_min_ratio[layername] is None:

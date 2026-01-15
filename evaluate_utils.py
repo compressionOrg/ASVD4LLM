@@ -82,7 +82,11 @@ class EvalLM(BaseLM):
         logits returned from the model
         """
         with torch.no_grad():
-            return self.model(inps)[0][:, :, :50257]
+            # Do not truncate logits to a hard-coded vocab size.
+            # Return full logits so that token indices from the tokenizer
+            # are always within bounds of the last dimension.
+            logits = self.model(inps)[0]
+            return logits
 
     def _model_generate(self, context, max_length, eos_token_id):
         return self.model.generate(context, max_length=max_length, eos_token_id=eos_token_id, do_sample=False)

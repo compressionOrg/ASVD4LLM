@@ -51,7 +51,10 @@ def calib_input_distribution(model, calib_loader, method, use_cache=True):
         f"cache/{model_id.replace('/','_')}_calib_input_distribution_{method}.pt"
     )
     if os.path.exists(cache_file) and use_cache:
-        all_scaling_diag_matrix = torch.load(cache_file, map_location="cpu")
+        # Load tensors directly onto the model's device (GPU if available)
+        model_device = next(model.parameters()).device
+        print(model_device)
+        all_scaling_diag_matrix = torch.load(cache_file, map_location=model_device)
         for name, module in model.named_modules():
             if isinstance(module, nn.Linear):
                 module.scaling_diag_matrix = all_scaling_diag_matrix[name].to(

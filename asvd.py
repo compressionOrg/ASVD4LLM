@@ -9,6 +9,7 @@ from sensitivity import calib_sensitivity_ppl, calib_sensitivity_stable_rank
 from quantization import rtn_quant_sequential, awq_quant_sequential
 from binary_search import binary_search_truncation_rank
 import numpy as np
+import time
 
 
 def main(args):
@@ -43,6 +44,7 @@ def main(args):
         calib_loader = get_calib_data(
             args.calib_dataset, tokenizer, model_id, args.n_calib_samples, seed=args.seed, use_bos=args.use_bos
         )
+        calib_start = time.time()
         if "fisher" in args.scaling_method:
             calib_fisher_info(model, calib_loader, args.use_cache)
         if "abs" in args.scaling_method:
@@ -51,7 +53,9 @@ def main(args):
             sensitivity = calib_sensitivity_ppl(model, calib_loader, args, args.use_cache)
         elif args.sensitivity_metric == "stable_rank":
             sensitivity = calib_sensitivity_stable_rank(model, calib_loader, args, args.use_cache)
-
+        calib_end = time.time()
+        print(f"=== Calibration done, time cost: {calib_end-calib_start} ===")
+        
         # search best truncation rank for each layer
 
         binary_search_truncation_rank(model, sensitivity, calib_loader, args)
@@ -76,6 +80,7 @@ def main(args):
         eval_ppl=args.eval_ppl,
         limit=-1,
         use_bos=args.use_bos,
+        device=device,
     )
     print(result)
     

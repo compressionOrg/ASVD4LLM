@@ -1,13 +1,14 @@
 #!/bin/bash
 set -x
-export CUDA_VISIBLE_DEVICES=1
+export CUDA_VISIBLE_DEVICES=0
 
 # 0.1 0.2 0.3 0.4 0.5 0.6
 ratios=(0)
 
 # model="meta-llama/Llama-2-13b-hf"
 
-model="meta-llama/Meta-Llama-3-8B"
+# model="meta-llama/Meta-Llama-3-8B"
+model="facebook/opt-6.7b"
 model_name=$(echo "$model" | awk -F'/' '{print $2}')
 
 run_asvd()
