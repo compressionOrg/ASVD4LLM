@@ -1,13 +1,13 @@
 #!/bin/bash
 set -x
-export CUDA_VISIBLE_DEVICES=2
+export CUDA_VISIBLE_DEVICES=0
 
 
 # 0.1  0.3 0.4 0.5 0.6 0.7 0.8 0.9
 
 ratios=(0.7)
 
-model=meta-llama/Llama-2-7b-hf
+model="facebook/opt-6.7b"
 # model="Enoch/llama-7b-hf"
 model_name=$(echo "$model" | awk -F'/' '{print $2}')
 

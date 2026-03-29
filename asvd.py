@@ -2,7 +2,7 @@ import argparse
 import torch
 import os
 from transformers import AutoModelForCausalLM, AutoTokenizer
-from evaluate_utils import evaluate_model
+from evaluate_utils import evaluate_model, eff_eval
 from datautils import get_calib_data
 from act_aware_utils import calib_input_distribution, calib_fisher_info
 from sensitivity import calib_sensitivity_ppl, calib_sensitivity_stable_rank
@@ -72,17 +72,26 @@ def main(args):
                 model = awq_quant_sequential(model, tokenizer, 4)
     
     # evaluate
-    result = evaluate_model(
-        model,
-        tokenizer,
-        args.model_id,
-        "mmlu" if args.eval_mmlu else args.eval_tasks,
-        eval_ppl=args.eval_ppl,
-        limit=-1,
-        use_bos=args.use_bos,
-        device=device,
-    )
-    print(result)
+    result = {}
+    if args.eval_method == "default":
+        result = evaluate_model(
+            model,
+            tokenizer,
+            args.model_id,
+            "mmlu" if args.eval_mmlu else args.eval_tasks,
+            eval_ppl=args.eval_ppl,
+            limit=-1,
+            use_bos=args.use_bos,
+            device=device,
+        )
+        print(result)
+    elif args.eval_method == "eff_eval":
+        eff_dataset = args.eval_ppl.split(",")[0] if args.eval_ppl else "wikitext2"
+        eff_eval(model, tokenizer, dataset=eff_dataset, device=device)
+        result = {"eff_eval": "done", "dataset": eff_dataset}
+    else:
+        print("Skip evaluation (eval_method=none)")
+        result = {"eval": "skipped"}
     
     if not os.path.exists("output"):
         os.makedirs("output")
@@ -177,6 +186,13 @@ if __name__ == "__main__":
         "--eval_ppl",
         default="wikitext2,ptb,c4",
         type=str,
+    )
+    parser.add_argument(
+        "--eval_method",
+        type=str,
+        default="default",
+        choices=["default", "eff_eval", "none"],
+        help="evaluation mode: default task evaluation, eff_eval throughput evaluation, or skip evaluation",
     )
     parser.add_argument('--eval_tasks', type=str, default="mathqa,piqa,hellaswag,winogrande,arc_easy,arc_challenge,openbookqa,boolq",help='Comma-separated list of evaluation tasks')
     parser.add_argument(
